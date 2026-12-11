@@ -4,6 +4,14 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.2.3](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.2...v9.2.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** pass flake checks ([cd3a11d](https://github.com/mrcjkb/rustaceanvim/commit/cd3a11d0d43a88758797f4317e1bd52a393079ef))
+* **lsp:** broken diagnostic at position retrieval ([cd3a11d](https://github.com/mrcjkb/rustaceanvim/commit/cd3a11d0d43a88758797f4317e1bd52a393079ef))
+
 ## [9.2.2](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.1...v9.2.2) (2026-10-26)
 
 
