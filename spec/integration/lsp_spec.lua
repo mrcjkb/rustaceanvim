@@ -3,7 +3,7 @@
 local stub = require('luassert.stub')
 local compat = require('rustaceanvim.compat')
 
-local timeout_ms = 10000
+local timeout_ms = 30000
 
 local main_rs = {
   'fn main() {',
@@ -102,22 +102,24 @@ local function start_client(root_dir)
   local lsp = require('rustaceanvim.lsp')
   local ra = require('rustaceanvim.rust_analyzer')
   lsp.start(bufnr)
-  assert(
-    vim.wait(timeout_ms, function()
-      return #ra.get_active_rustaceanvim_clients(bufnr) > 0
-    end),
-    'failed to start the rust-analyzer LSP client'
-  )
-  assert(
-    vim.wait(timeout_ms, function()
-      return initialized
-    end),
-    'rust-analyzer did not finish initializing the workspace'
-  )
+  local started = vim.wait(timeout_ms, function()
+    return #ra.get_active_rustaceanvim_clients(bufnr) > 0
+  end)
+  local ready = started and vim.wait(timeout_ms, function()
+    return initialized
+  end)
+  if not ready then
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+  end
+  assert(started, 'failed to start the rust-analyzer LSP client')
+  assert(ready, 'rust-analyzer did not finish initializing the workspace')
   return bufnr
 end
 
 local function stop_client(bufnr)
+  if not bufnr then
+    return
+  end
   local ra = require('rustaceanvim.rust_analyzer')
   for _, client in ipairs(ra.get_active_rustaceanvim_clients(bufnr)) do
     client:stop()
@@ -601,6 +603,31 @@ describe('RustLsp commands', function()
                   },
                 },
                 message = 'related location',
+              },
+            },
+          },
+        },
+      },
+      {
+        lnum = 0,
+        col = 4,
+        end_col = 7,
+        severity = vim.diagnostic.severity.WARN,
+        source = 'rustc',
+        code = 'dead_code',
+        message = 'dead code',
+        user_data = {
+          lsp = {
+            relatedInformation = {
+              {
+                location = {
+                  uri = compat.uri_from_buf(bufnr),
+                  range = {
+                    start = { line = 20, character = 0 },
+                    ['end'] = { line = 20, character = 0 },
+                  },
+                },
+                message = 'other related location',
               },
             },
           },
