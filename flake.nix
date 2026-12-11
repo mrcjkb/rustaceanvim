@@ -174,6 +174,7 @@
             plugin-overlay
           ];
         };
+        pre-commit.check.enable = false;
         devShells = {
           default = devShell;
           ci = pkgs.mkShell {

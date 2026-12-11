@@ -393,13 +393,21 @@ end
 local function get_diagnostics_at_cursor()
   local win_id = vim.api.nvim_get_current_win()
   local cursor_position = vim.api.nvim_win_get_cursor(win_id)
-  return vim.diagnostic.get(0, {
-    pos = cursor_position,
-  })
+  local lnum = cursor_position[1] - 1
+  local col = cursor_position[2]
+  local line_length = #(vim.api.nvim_buf_get_lines(0, lnum, lnum + 1, true)[1] or '')
+  return vim
+    .iter(vim.diagnostic.get(0, { lnum = lnum }))
+    ---@param diagnostic vim.Diagnostic
+    :filter(function(diagnostic)
+      return diagnostic.lnum == lnum
+        and math.min(diagnostic.col, line_length - 1) <= col
+        and (diagnostic.end_col >= col or diagnostic.end_lnum > lnum)
+    end)
+    :totable()
 end
 
 function M.render_diagnostic_current_line()
-  -- get rendered diagnostics from current line
   ---@type string[]
   local rendered_diagnostics = vim
     .iter(get_diagnostics_current_line())
