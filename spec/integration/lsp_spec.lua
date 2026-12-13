@@ -53,6 +53,14 @@ local main_rs = {
   '}',
   '',
   'mod foo;',
+  '',
+  'mod mac {',
+  '    macro_rules! hi {',
+  '        ($name:literal) => {',
+  '            println!("Hello {}", $name)',
+  '        };',
+  '    }',
+  '}',
 }
 
 local foo_rs = {
@@ -60,6 +68,8 @@ local foo_rs = {
   '    42',
   '}',
 }
+
+local mod_mac_line = vim.fn.index(main_rs, 'mod mac {')
 
 local initialized = false
 
@@ -151,6 +161,47 @@ local function has_label(labels, pattern)
     end
   end
   return false
+end
+
+local function request_code_actions(client, bufnr, line)
+  local params = {
+    textDocument = { uri = compat.uri_from_buf(bufnr) },
+    range = {
+      start = { line = line, character = 0 },
+      ['end'] = { line = line, character = 3 },
+    },
+    context = { diagnostics = {} },
+  }
+  local actions
+  client:request('textDocument/codeAction', params, function(err, result)
+    if not err then
+      actions = result
+    end
+  end, bufnr)
+  vim.wait(timeout_ms, function()
+    return actions ~= nil
+  end)
+  return actions
+end
+
+local function find_code_action(actions, pattern)
+  return vim.iter(actions or {}):find(function(action)
+    return action.title:lower():find(pattern, 1, true) ~= nil
+  end)
+end
+
+local function resolve_code_action(client, bufnr, action)
+  if action.edit then
+    return action
+  end
+  local resolved
+  client:request('codeAction/resolve', action, function(_, result)
+    resolved = result
+  end, bufnr)
+  vim.wait(timeout_ms, function()
+    return resolved ~= nil
+  end)
+  return resolved or action
 end
 
 local root_dir = setup_project()
@@ -951,5 +1002,41 @@ describe('RustAnalyzer commands', function()
     ---@cast after string
     assert.matches('u64', after, 1, true)
     vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, main_rs)
+  end)
+end)
+
+describe('code actions', function()
+  local bufnr
+
+  setup(function()
+    bufnr = start_client(root_dir)
+  end)
+
+  teardown(function()
+    stop_client(bufnr)
+  end)
+
+  it('extracts a module with macro_rules without expanding snippet syntax', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    sync_buf(bufnr)
+
+    local client = ra.get_active_rustaceanvim_clients(bufnr)[1]
+    local actions = request_code_actions(client, bufnr, mod_mac_line)
+    local action = find_code_action(actions, 'extract module to file')
+    assert(action, 'rust-analyzer did not offer the extract module action')
+    action = resolve_code_action(client, bufnr, action)
+    assert.is_not_nil(action.edit)
+
+    vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+
+    local mac_file = vim.fs.joinpath(root_dir, 'src', 'mac.rs')
+    local mac_bufnr = vim.fn.bufnr(mac_file)
+    assert.is_true(mac_bufnr > 0)
+    vim.api.nvim_buf_call(mac_bufnr, function()
+      vim.cmd.write()
+    end)
+
+    local extracted = table.concat(vim.fn.readfile(mac_file), '\n')
+    assert.is_truthy(extracted:find('($name:literal)', 1, true))
   end)
 end)

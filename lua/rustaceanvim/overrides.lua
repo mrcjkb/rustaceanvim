@@ -27,7 +27,7 @@ function M.snippet_text_edits_to_text_edits(text_edits)
     return
   end
   for _, value in ipairs(text_edits) do
-    if value.newText and value.insertTextFormat then
+    if value.newText and value.insertTextFormat == vim.lsp.protocol.InsertTextFormat.Snippet then
       value.newText = parse_snippet(value.newText)
     end
   end
