@@ -4,6 +4,13 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.2.4](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.3...v9.2.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **lsp:** only expand snippet text edits ([#1210](https://github.com/mrcjkb/rustaceanvim/issues/1210)) ([6af2bf5](https://github.com/mrcjkb/rustaceanvim/commit/6af2bf5992a031f073f429cf9fce9bc9b94699d1))
+
 ## [9.2.3](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.2...v9.2.3) (2026-12-11)
 
 
