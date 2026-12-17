@@ -4,7 +4,8 @@
 
   # For manual debugging purposes
   mkNvimMinimal = nvim:
-    with final; let
+    with final;
+    let
       runtimeDeps = [
         rust-analyzer
         cargo

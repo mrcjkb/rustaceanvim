@@ -40,17 +40,18 @@
       in {
         devShells.default = pkgs.mkShell {
           name = "rust devShell";
-          buildInputs = with pkgs;
-          with pkgs; [
-            fenix.packages.${system}.default.toolchain
-            rust-analyzer-nightly
-            clang
-            llvm
-            llvmPackages.bintools
-            pkg-config
-            alsa-lib
-            systemd
-          ];
+          buildInputs =
+            with pkgs;
+            with pkgs; [
+              fenix.packages.${system}.default.toolchain
+              rust-analyzer-nightly
+              clang
+              llvm
+              llvmPackages.bintools
+              pkg-config
+              alsa-lib
+              systemd
+            ];
         };
       };
     };
