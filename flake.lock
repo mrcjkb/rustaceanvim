@@ -211,11 +211,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797158555,
-        "narHash": "sha256-SLYOWKX0g/qMeFPJQA1QAxAn5ISApzqyNlRYCK761t4=",
+        "lastModified": 1797734698,
+        "narHash": "sha256-u39BW+hbCJAwHcfh7P5ZQHgea+Mhfrqy71sW2ktzjSM=",
         "owner": "mrcjkb",
         "repo": "vimcats",
-        "rev": "0f3440384c2fbb5e6257ae757cf1c02456855f02",
+        "rev": "f178fb44de20d686f3e9e3f7b707603c01f1489a",
         "type": "github"
       },
       "original": {
