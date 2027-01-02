@@ -35,8 +35,17 @@ if not vim.g.loaded_rustaceanvim then
     end
   end
 
-  vim.lsp.commands['rust-analyzer.showReferences'] = function(_)
-    vim.lsp.buf.implementation()
+  vim.lsp.commands['rust-analyzer.showReferences'] = function(command, ctx)
+    local locations = command.arguments and command.arguments[3] or {}
+    ---@cast locations lsp.Location[] | lsp.LocationLink[]
+    if #locations == 0 then
+      vim.notify('rust-analyzer: no references found', vim.log.levels.INFO)
+      return
+    end
+    local ui = require('rustaceanvim.ui')
+    local client = ctx.client_id and vim.lsp.get_client_by_id(ctx.client_id)
+    local offset_encoding = client and client.offset_encoding or 'utf-8'
+    ui.show_locations(locations, offset_encoding, command.title or 'references')
   end
 
   vim.lsp.commands['rust-analyzer.debugSingle'] = function(command)
