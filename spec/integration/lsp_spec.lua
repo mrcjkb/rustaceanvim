@@ -163,6 +163,16 @@ local function has_label(labels, pattern)
   return false
 end
 
+local function reference_location(uri, line)
+  return {
+    uri = uri,
+    range = {
+      start = { line = line, character = 0 },
+      ['end'] = { line = line, character = 1 },
+    },
+  }
+end
+
 local function request_code_actions(client, bufnr, line)
   local params = {
     textDocument = { uri = compat.uri_from_buf(bufnr) },
@@ -529,6 +539,67 @@ describe('RustLsp commands', function()
     goto_location:revert()
     assert.is_true(triggered)
     assert.matches('Point', action.title, 1, true)
+  end)
+
+  it('showReferences opens quickfix with the supplied locations', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local second_line, point_line
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:find('fn second', 1, true) then
+        second_line = i - 1
+      elseif line:find('struct Point', 1, true) then
+        point_line = i - 1
+      end
+    end
+    assert(second_line, 'expected to find "fn second" in the buffer')
+    assert(point_line, 'expected to find "struct Point" in the buffer')
+    local client = ra.get_active_rustaceanvim_clients(bufnr)[1]
+    local uri = compat.uri_from_buf(bufnr)
+    local command = {
+      title = 'Go to references',
+      arguments = {
+        uri,
+        { line = 0, character = 0 },
+        { reference_location(uri, second_line), reference_location(uri, point_line) },
+      },
+    }
+    local ctx = { client_id = client.id, bufnr = bufnr }
+    vim.lsp.commands['rust-analyzer.showReferences'](command, ctx)
+    assert.are.same('Go to references', vim.fn.getqflist({ title = 1 }).title)
+    local entries = vim.fn.getqflist()
+    assert.are.same(2, #entries)
+    assert.are.same(second_line + 1, entries[1].lnum)
+    assert.are.same(point_line + 1, entries[2].lnum)
+    local qf_winid = vim.fn.getqflist({ winid = 1 }).winid
+    if qf_winid ~= 0 then
+      vim.api.nvim_win_close(qf_winid, true)
+    end
+    vim.fn.setqflist({}, 'r')
+  end)
+
+  it('showReferences jumps to a single supplied location', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local second_line
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:find('fn second', 1, true) then
+        second_line = i - 1
+        break
+      end
+    end
+    assert(second_line, 'expected to find "fn second" in the buffer')
+    local client = ra.get_active_rustaceanvim_clients(bufnr)[1]
+    local uri = compat.uri_from_buf(bufnr)
+    local command = {
+      title = 'Go to references',
+      arguments = {
+        uri,
+        { line = 0, character = 0 },
+        { reference_location(uri, second_line) },
+      },
+    }
+    local ctx = { client_id = client.id, bufnr = bufnr }
+    vim.lsp.commands['rust-analyzer.showReferences'](command, ctx)
+    assert.are.same({ second_line + 1, 0 }, vim.api.nvim_win_get_cursor(0))
   end)
 
   it('hover range evaluates the selected expression', function()
