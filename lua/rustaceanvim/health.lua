@@ -167,6 +167,99 @@ local function check_tree_sitter()
   end
 end
 
+---@class rustaceanvim.AnalyzerStatusSection
+---@field title string
+---@field lines string[]
+
+---@class rustaceanvim.AnalyzerStatus
+---@field client_id integer
+---@field sections rustaceanvim.AnalyzerStatusSection[]
+
+---@param output string
+---@return rustaceanvim.AnalyzerStatusSection[]
+local function parse_analyzer_status(output)
+  local sections = {}
+  ---@type rustaceanvim.AnalyzerStatusSection | nil
+  local current
+  for _, line in ipairs(vim.split(output, '\n')) do
+    local title = line:match('^([%u][%w ]+):%s*$')
+    if title then
+      current = { title = title, lines = {} }
+      sections[#sections + 1] = current
+    elseif current then
+      current.lines[#current.lines + 1] = line
+    end
+  end
+  return sections
+end
+
+---@param client vim.lsp.Client
+---@return integer | nil
+local function find_attached_buffer(client)
+  local current_bufnr = vim.api.nvim_get_current_buf()
+  if client.attached_buffers[current_bufnr] then
+    return current_bufnr
+  end
+  for bufnr, _ in pairs(client.attached_buffers) do
+    if vim.api.nvim_buf_is_valid(bufnr) then
+      return bufnr
+    end
+  end
+end
+
+---@param client vim.lsp.Client
+---@param bufnr integer
+---@return rustaceanvim.AnalyzerStatus | nil
+---@return string | nil
+local function get_analyzer_status(client, bufnr)
+  ---@type { textDocument: lsp_text_document }
+  local params = { textDocument = vim.lsp.util.make_text_document_params(bufnr) }
+  ---@diagnostic disable-next-line: param-type-mismatch
+  local response, err = client:request_sync('rust-analyzer/analyzerStatus', params, 1000, bufnr)
+  if response == nil or response.err ~= nil then
+    local message = response and response.err and response.err.message or err or 'unknown error'
+    return nil, message
+  end
+  if type(response.result) ~= 'string' then
+    return nil, 'invalid response: ' .. vim.inspect(response.result)
+  end
+  return {
+    client_id = client.id,
+    sections = parse_analyzer_status(response.result),
+  }
+end
+
+local function check_analyzer_status()
+  h.start('Checking rust-analyzer status')
+  local clients = require('rustaceanvim.rust_analyzer').get_active_rustaceanvim_clients()
+  if #clients == 0 then
+    h.info('No active rust-analyzer clients.')
+    return
+  end
+  for _, client in ipairs(clients) do
+    local bufnr = find_attached_buffer(client)
+    if bufnr == nil then
+      h.warn(('rust-analyzer client %d has no attached buffers.'):format(client.id))
+    else
+      local status, err = get_analyzer_status(client, bufnr)
+      if status == nil then
+        local format = 'rust-analyzer client %d analyzerStatus failed: %s'
+        h.error(format:format(client.id, err))
+      else
+        h.ok(('rust-analyzer client %d status:'):format(status.client_id))
+        for _, section in ipairs(status.sections) do
+          h.start(section.title)
+          for _, line in ipairs(section.lines) do
+            if line ~= '' then
+              h.info(line)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 function health.check()
   local types = require('rustaceanvim.types.internal')
   local config = require('rustaceanvim.config.internal')
@@ -330,6 +423,7 @@ function health.check()
   check_config(config)
   check_for_conflicts()
   check_tree_sitter()
+  check_analyzer_status()
 end
 
 return health
