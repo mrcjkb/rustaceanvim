@@ -601,6 +601,21 @@ vim.cmd.RustLsp('relatedTests')
 
 <details>
   <summary>
+  <b>Child Modules</b>
+  </summary>
+
+  List the child module declarations of the current module.
+
+  ```vim
+  :RustLsp childModules
+  ```
+  ```lua
+  vim.cmd.RustLsp('childModules')
+  ```
+</details>
+
+<details>
+  <summary>
   <b>Parent Module</b>
   </summary>
 
