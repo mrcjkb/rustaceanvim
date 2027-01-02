@@ -33,4 +33,17 @@ function M.resize(vertical, amount)
   vim.cmd(cmd)
 end
 
+---@param locations lsp.Location[] | lsp.LocationLink[]
+---@param offset_encoding string
+---@param title string
+function M.show_locations(locations, offset_encoding, title)
+  if #locations == 1 then
+    vim.lsp.util.show_document(locations[1], offset_encoding, { reuse_win = true, focus = true })
+  else
+    local quickfix_entries = vim.lsp.util.locations_to_items(locations, offset_encoding)
+    vim.fn.setqflist({}, ' ', { title = title, items = quickfix_entries })
+    vim.cmd([[ botright copen ]])
+  end
+end
+
 return M
