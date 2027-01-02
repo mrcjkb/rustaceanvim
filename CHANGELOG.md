@@ -4,6 +4,22 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.3.0](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.4...v9.3.0) (2027-01-02)
+
+
+### Features
+
+* **health:** report active rust-analyzer status ([#1229](https://github.com/mrcjkb/rustaceanvim/issues/1229)) ([ab84cf0](https://github.com/mrcjkb/rustaceanvim/commit/ab84cf0ccb1e5dc5a3f49d78868f155e3e38e23b))
+* **lsp/commands:** `:RulstLsp matchingBrace` ([#1228](https://github.com/mrcjkb/rustaceanvim/issues/1228)) ([99b1360](https://github.com/mrcjkb/rustaceanvim/commit/99b13600233435bdf842f3afe46ef898519554d8))
+* **lsp/commands:** `:RustLsp childModules` ([#1227](https://github.com/mrcjkb/rustaceanvim/issues/1227)) ([300adbd](https://github.com/mrcjkb/rustaceanvim/commit/300adbdf632082085e7fd58321419e5f19aedc13))
+* **lsp/commands:** `:RustLsp interpret` ([#1230](https://github.com/mrcjkb/rustaceanvim/issues/1230)) ([fceac0f](https://github.com/mrcjkb/rustaceanvim/commit/fceac0ff3fce32c4bcabfbd17e9a237a99a2c5b7))
+* **lsp:** handle `rust-analyzer.interpretFunction` command ([#1231](https://github.com/mrcjkb/rustaceanvim/issues/1231)) ([66aaf6a](https://github.com/mrcjkb/rustaceanvim/commit/66aaf6ab2ebe9ebb7eeda63a47590f7a4d7acbf7))
+
+
+### Bug Fixes
+
+* **lsp:** use supplied locations in showReferences ([ab14bf7](https://github.com/mrcjkb/rustaceanvim/commit/ab14bf788e65a27d821fc5d4fc07b1a184fab015))
+
 ## [9.2.4](https://github.com/mrcjkb/rustaceanvim/compare/v9.2.3...v9.2.4) (2026-12-13)
 
 
