@@ -908,6 +908,63 @@ describe('RustLsp commands', function()
     vim.api.nvim_buf_delete(foo_buf, { force = true })
   end)
 
+  it('matchingBrace jumps from an opening brace to the closing brace', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local add_line
+    local add_text
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:find('fn add(', 1, true) then
+        add_line = i
+        add_text = line
+        break
+      end
+    end
+    assert(add_line, 'expected to find "fn add" in the buffer')
+    local brace = add_text:find('{[^}]*$')
+    assert(brace, 'expected an opening brace on the "fn add" line')
+    vim.api.nvim_win_set_cursor(0, { add_line, brace - 1 })
+    vim.cmd.RustLsp('matchingBrace')
+    local jumped = vim.wait(timeout_ms, function()
+      return vim.deep_equal({ add_line + 2, 0 }, vim.api.nvim_win_get_cursor(0))
+    end)
+    assert.is_true(jumped)
+  end)
+
+  it('matchingBrace jumps from a closing paren to the opening paren', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local add_line
+    local add_text
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:find('fn add(', 1, true) then
+        add_line = i
+        add_text = line
+        break
+      end
+    end
+    assert(add_line, 'expected to find "fn add" in the buffer')
+    local open_paren = add_text:find('(', 1, true)
+    local close_paren = add_text:find(') ->', 1, true)
+    assert(open_paren and close_paren, 'expected matching parens on the "fn add" line')
+    vim.api.nvim_win_set_cursor(0, { add_line, close_paren - 1 })
+    vim.cmd.RustLsp('matchingBrace')
+    local jumped = vim.wait(timeout_ms, function()
+      return vim.deep_equal({ add_line, open_paren - 1 }, vim.api.nvim_win_get_cursor(0))
+    end)
+    assert.is_true(jumped)
+  end)
+
+  it('matchingBrace falls back to native % when rust-analyzer is unavailable', function()
+    local no_client_buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(no_client_buf, 0, -1, false, { 'fn f() {', '    x', '}' })
+    vim.api.nvim_set_current_buf(no_client_buf)
+    require('rustaceanvim.commands').create_rust_lsp_command(no_client_buf)
+    assert.are.same(0, #ra.get_active_rustaceanvim_clients(no_client_buf))
+    vim.api.nvim_win_set_cursor(0, { 1, 7 })
+    vim.cmd.RustLsp('matchingBrace')
+    assert.are.same({ 3, 0 }, vim.api.nvim_win_get_cursor(0))
+    vim.api.nvim_buf_delete(no_client_buf, { force = true })
+  end)
+
   it('workspaceSymbol searches for symbols', function()
     vim.api.nvim_set_current_buf(bufnr)
     vim.cmd.RustLsp { 'workspaceSymbol', 'add' }

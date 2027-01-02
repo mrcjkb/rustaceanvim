@@ -616,6 +616,35 @@ vim.cmd.RustLsp('relatedTests')
 
 <details>
   <summary>
+  <b>Matching Brace</b>
+  </summary>
+
+  Jump to the matching brace using rust-analyzer's parser-aware matching,
+  falling back to native `%` when rust-analyzer cannot find a match.
+
+  ```vim
+  :RustLsp matchingBrace
+  ```
+  ```lua
+  vim.cmd.RustLsp('matchingBrace')
+  ```
+
+  To use it for `%`, add an opt-in normal-mode mapping only for Rust buffers,
+  for example in `server.on_attach`:
+
+  ```lua
+  vim.g.rustaceanvim = {
+    server = {
+      on_attach = function(_, bufnr)
+        vim.keymap.set('n', '%', '<Cmd>RustLsp matchingBrace<CR>', { buffer = bufnr })
+      end,
+    },
+  }
+  ```
+</details>
+
+<details>
+  <summary>
   <b>Parent Module</b>
   </summary>
 

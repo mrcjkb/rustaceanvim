@@ -100,6 +100,11 @@ local rustlsp_command_tbl = {
       return { 'cycle', 'cycle_prev', 'current' }
     end,
   },
+  matchingBrace = {
+    impl = function()
+      require('rustaceanvim.commands.matching_brace')()
+    end,
+  },
   relatedDiagnostics = {
     impl = function()
       require('rustaceanvim.commands.diagnostic').related_diagnostics()
