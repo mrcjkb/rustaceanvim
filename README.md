@@ -789,6 +789,21 @@ by setting the rust-analyzer
 
 <details>
   <summary>
+  <b>Interpret function</b>
+  </summary>
+
+  Interpret the function, const or static under the cursor in a floating window.
+
+  ```vim
+  :RustLsp interpret
+  ```
+  ```lua
+  vim.cmd.RustLsp('interpret')
+  ```
+</details>
+
+<details>
+  <summary>
   <b>View HIR / MIR</b>
   </summary>
 

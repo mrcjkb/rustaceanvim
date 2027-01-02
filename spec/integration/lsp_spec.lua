@@ -63,6 +63,8 @@ local main_rs = {
   '}',
   '',
   'mod single;',
+  '',
+  'const ANSWER: i32 = 42;',
 }
 
 local foo_rs = {
@@ -963,6 +965,62 @@ describe('RustLsp commands', function()
     vim.cmd.RustLsp('matchingBrace')
     assert.are.same({ 3, 0 }, vim.api.nvim_win_get_cursor(0))
     vim.api.nvim_buf_delete(no_client_buf, { force = true })
+  end)
+
+  it('interpret opens a floating preview with the result', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local answer_line
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:find('const ANSWER', 1, true) then
+        answer_line = i
+        break
+      end
+    end
+    assert(answer_line, 'expected to find "const ANSWER" in the buffer')
+    vim.api.nvim_win_set_cursor(0, { answer_line, 6 })
+    local main_win = vim.api.nvim_get_current_win()
+    vim.cmd.RustLsp('interpret')
+    local function find_result_win()
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.api.nvim_win_get_config(win).relative ~= '' then
+          local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+          local content = table.concat(lines, '\n')
+          if content:find('42', 1, true) and content:find('Finished in', 1, true) then
+            return win
+          end
+        end
+      end
+    end
+    local result_win
+    local opened = vim.wait(timeout_ms, function()
+      result_win = find_result_win()
+      return result_win ~= nil
+    end)
+    assert.is_true(opened)
+    assert(result_win, 'expected a floating preview with the interpret result')
+    assert.are.same(main_win, vim.api.nvim_get_current_win())
+    local result_buf = vim.api.nvim_win_get_buf(result_win)
+    assert.is_false(vim.bo[result_buf].modifiable)
+    assert.are.same('wipe', vim.bo[result_buf].bufhidden)
+    vim.api.nvim_win_close(result_win, true)
+  end)
+
+  it('interpret does not open a preview at top level', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    local top_line = vim.fn.index(main_rs, '') + 1
+    assert.is_true(top_line > 0)
+    local main_win = vim.api.nvim_get_current_win()
+    local wins_before = #vim.api.nvim_tabpage_list_wins(0)
+    vim.api.nvim_win_set_cursor(0, { top_line, 0 })
+    local notify_stub = stub(vim, 'notify')
+    vim.cmd.RustLsp('interpret')
+    local notified = vim.wait(timeout_ms, function()
+      return #notify_stub.calls > 0
+    end)
+    notify_stub:revert()
+    assert.is_true(notified)
+    assert.are.same(main_win, vim.api.nvim_get_current_win())
+    assert.are.same(wins_before, #vim.api.nvim_tabpage_list_wins(0))
   end)
 
   it('workspaceSymbol searches for symbols', function()
