@@ -1,5 +1,6 @@
 local ra = require('rustaceanvim.rust_analyzer')
 local rts = require('rustaceanvim.treesitter')
+local ui = require('rustaceanvim.ui')
 
 local M = {}
 
@@ -48,14 +49,9 @@ local function mk_handler(offset_encoding)
 
     if #test_locations == 0 then
       return
-    elseif #test_locations == 1 then
-      vim.lsp.util.show_document(test_locations[1], offset_encoding, { reuse_win = true, focus = true })
-      return
-    else
-      local quickfix_entries = vim.lsp.util.locations_to_items(test_locations, offset_encoding)
-      vim.fn.setqflist({}, ' ', { title = 'related tests', items = quickfix_entries })
-      vim.cmd([[ botright copen ]])
     end
+
+    ui.show_locations(test_locations, offset_encoding, 'related tests')
   end
 end
 
