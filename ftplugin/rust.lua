@@ -48,6 +48,10 @@ if not vim.g.loaded_rustaceanvim then
     ui.show_locations(locations, offset_encoding, command.title or 'references')
   end
 
+  vim.lsp.commands['rust-analyzer.interpretFunction'] = function()
+    require('rustaceanvim.commands.interpret')()
+  end
+
   vim.lsp.commands['rust-analyzer.debugSingle'] = function(command)
     local overrides = require('rustaceanvim.overrides')
     local runnables = require('rustaceanvim.runnables')

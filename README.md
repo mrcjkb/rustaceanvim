@@ -800,6 +800,21 @@ by setting the rust-analyzer
   ```lua
   vim.cmd.RustLsp('interpret')
   ```
+
+  The “Interpret” code lens action for tests requires LSP code lenses and
+  the experimental `rust-analyzer.interpret.tests` setting:
+
+  ```lua
+  vim.g.rustaceanvim = {
+    server = {
+      default_settings = {
+        ['rust-analyzer'] = {
+          interpret = { tests = true },
+        },
+      },
+    },
+  }
+  ```
 </details>
 
 <details>
