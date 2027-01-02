@@ -25,6 +25,11 @@ local rustlsp_command_tbl = {
       end
     end,
   },
+  childModules = {
+    impl = function()
+      require('rustaceanvim.commands.child_modules')()
+    end,
+  },
   crateGraph = {
     impl = function(args)
       require('rustaceanvim.commands.crate_graph')(unpack(args))

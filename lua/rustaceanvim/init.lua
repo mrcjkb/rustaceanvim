@@ -88,6 +88,7 @@
 ---                        the quickfix list.
 --- 'openCargo' - Open the Cargo.toml file for the current package.
 --- 'openDocs' - Open docs.rs documentation for the symbol under the cursor.
+--- 'childModules' - Open the current module's child modules.
 --- 'parentModule' - Open the current module's parent module.
 --- 'workspaceSymbol {onlyTypes?|allSymbols?} {query?}'
 ---                  Filtered workspace symbol search.

@@ -61,12 +61,19 @@ local main_rs = {
   '        };',
   '    }',
   '}',
+  '',
+  'mod single;',
 }
 
 local foo_rs = {
   'pub fn foo() -> i32 {',
   '    42',
   '}',
+}
+
+local single_rs = {
+  'fn placeholder() {}',
+  'mod only {}',
 }
 
 local mod_mac_line = vim.fn.index(main_rs, 'mod mac {')
@@ -85,6 +92,7 @@ local function setup_project()
   }, vim.fs.joinpath(root_dir, 'Cargo.toml'))
   vim.fn.writefile(main_rs, vim.fs.joinpath(root_dir, 'src', 'main.rs'))
   vim.fn.writefile(foo_rs, vim.fs.joinpath(root_dir, 'src', 'foo.rs'))
+  vim.fn.writefile(single_rs, vim.fs.joinpath(root_dir, 'src', 'single.rs'))
   return root_dir
 end
 
@@ -823,6 +831,80 @@ describe('RustLsp commands', function()
       return vim.api.nvim_buf_get_name(0):find('main.rs', 1, true) ~= nil
     end)
     assert.is_true(jumped)
+    vim.api.nvim_buf_delete(foo_buf, { force = true })
+  end)
+
+  it('childModules opens quickfix with the child modules', function()
+    vim.api.nvim_set_current_buf(bufnr)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.fn.setqflist({}, 'r')
+    vim.cmd.RustLsp('childModules')
+    local listed = vim.wait(timeout_ms, function()
+      return vim.fn.getqflist({ title = 1 }).title == 'child modules'
+    end)
+    assert.is_true(listed)
+    local expected_lines = {}
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+      if line:match('^mod ') then
+        expected_lines[i] = true
+      end
+    end
+    local entries = vim.fn.getqflist()
+    assert.are.same(4, #entries)
+    for _, entry in ipairs(entries) do
+      assert(expected_lines[entry.lnum] == true, vim.inspect(entry))
+    end
+    local qf_winid = vim.fn.getqflist({ winid = 1 }).winid
+    if qf_winid ~= 0 then
+      vim.api.nvim_win_close(qf_winid, true)
+    end
+    vim.fn.setqflist({}, 'r')
+  end)
+
+  it('childModules jumps to a single child module', function()
+    local single_buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_name(single_buf, vim.fs.joinpath(root_dir, 'src', 'single.rs'))
+    vim.api.nvim_buf_set_lines(single_buf, 0, -1, false, single_rs)
+    vim.bo[single_buf].filetype = 'rust'
+    vim.api.nvim_set_current_buf(single_buf)
+    lsp.start(single_buf)
+    local attached = vim.wait(timeout_ms, function()
+      return #ra.get_active_rustaceanvim_clients(single_buf) > 0
+    end)
+    assert.is_true(attached)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.cmd.RustLsp('childModules')
+    local jumped = vim.wait(timeout_ms, function()
+      local cur = vim.api.nvim_win_get_cursor(0)
+      local line = vim.api.nvim_buf_get_lines(single_buf, cur[1] - 1, cur[1], false)[1]
+      return line ~= nil and line:find('mod only', 1, true) ~= nil
+    end)
+    assert.is_true(jumped)
+    vim.api.nvim_buf_delete(single_buf, { force = true })
+  end)
+
+  it('childModules notifies when there are no child modules', function()
+    local foo_buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_name(foo_buf, vim.fs.joinpath(root_dir, 'src', 'foo.rs'))
+    vim.api.nvim_buf_set_lines(foo_buf, 0, -1, false, foo_rs)
+    vim.bo[foo_buf].filetype = 'rust'
+    vim.api.nvim_set_current_buf(foo_buf)
+    lsp.start(foo_buf)
+    local attached = vim.wait(timeout_ms, function()
+      return #ra.get_active_rustaceanvim_clients(foo_buf) > 0
+    end)
+    assert.is_true(attached)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.fn.setqflist({}, 'r')
+    local notify_stub = stub(vim, 'notify')
+    vim.cmd.RustLsp('childModules')
+    local notified = vim.wait(timeout_ms, function()
+      return #notify_stub.calls > 0
+    end)
+    notify_stub:revert()
+    assert.is_true(notified)
+    assert.stub(notify_stub).called_with("Can't find child modules.", vim.log.levels.ERROR)
+    assert.are.same(0, #vim.fn.getqflist())
     vim.api.nvim_buf_delete(foo_buf, { force = true })
   end)
 
